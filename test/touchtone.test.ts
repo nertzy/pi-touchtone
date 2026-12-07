@@ -1130,7 +1130,7 @@ test("registers the tool, lists live sessions, and wakes an idle recipient", asy
   );
   const directBubble = bob.renderIncoming(bob.delivered[0].message);
   assert.ok(directBubble);
-  assert.equal(stripTerminalSequences(directBubble.render(80)[0]), "📞 Alice");
+  assert.equal(stripTerminalSequences(directBubble.render(80)[0]), " 📞 Alice");
 });
 
 test("broadcast tool call reaches every selector match and reports counts", async (t) => {
@@ -1175,7 +1175,7 @@ test("broadcast tool call reaches every selector match and reports counts", asyn
   assert.ok(broadcastBubble);
   assert.equal(
     stripTerminalSequences(broadcastBubble.render(80)[0]),
-    "📣 Alice",
+    " 📣 Alice",
   );
 });
 
@@ -2510,17 +2510,19 @@ test("renders incoming bubbles with theme colors and preserves outgoing colors",
   assert.match(updatedIncomingLines.join("\n"), ansi("\\[38;2;210;211;212m"));
   assert.match(updatedIncomingLines.join("\n"), ansi("\\[48;5;237m"));
   assert.match(updatedIncomingLines[1], ansi("\\[38;5;237m"));
-  assert.equal(stripTerminalSequences(incomingLines[0]), "📞 Alice");
-  assert.match(stripTerminalSequences(incomingLines[1]), /^▗▄+▖$/);
+  assert.ok(incomingLines.every((line) => line.startsWith(" ")));
+  assert.ok(outgoingLines.every((line) => line.endsWith(" ")));
+  assert.equal(stripTerminalSequences(incomingLines[0]), " 📞 Alice");
+  assert.match(stripTerminalSequences(incomingLines[1]), /^ ▗▄+▖$/);
   assert.match(
     stripTerminalSequences(incomingLines[incomingLines.length - 1]),
-    /^▝▀+▘$/,
+    /^ ▝▀+▘$/,
   );
   assert.doesNotMatch(incomingLines.join("\n"), /[▲◖◗╭╮╰╯│]/);
   assert.deepEqual(
     incomingLines
       .slice(2, -1)
-      .map((line) => stripTerminalSequences(line).slice(2, -2).trimEnd()),
+      .map((line) => stripTerminalSequences(line).slice(3, -2).trimEnd()),
     ["Hello 👋", "This wraps onto", "another line", "café"],
   );
   const unicodeLine = incomingLines.find((line) => line.includes("café"));
@@ -2529,7 +2531,7 @@ test("renders incoming bubbles with theme colors and preserves outgoing colors",
   assert.ok(
     outgoingLines.every((line) => stripTerminalSequences(line).startsWith(" ")),
   );
-  assert.match(stripTerminalSequences(outgoingLines[1]).trimStart(), /^▗▄+▖$/);
+  assert.match(stripTerminalSequences(outgoingLines[1]).trimStart(), /^▗▄+▖ $/);
   assert.ok(
     [...incomingLines, ...outgoingLines].every(
       (line) => visibleWidth(line) <= 30,
@@ -2562,10 +2564,10 @@ test("renders incoming bubbles with theme colors and preserves outgoing colors",
     },
   });
   assert.ok(wideGlyph.render(1).every((line) => visibleWidth(line) <= 1));
-  assert.equal(stripTerminalSequences(wideGlyph.render(4)[0]), "👋");
+  assert.equal(stripTerminalSequences(wideGlyph.render(4)[0]), " 👋");
 });
 
-test("caps bubbles at pi-galley's measure against both terminal edges", (t) => {
+test("caps bubbles at pi-galley's measure inside the terminal margins", (t) => {
   const measureKey = Symbol.for("pi-galley.measure");
   const registry = globalThis as { [measureKey]?: () => number };
   registry[measureKey] = () => 40;
@@ -2595,12 +2597,12 @@ test("caps bubbles at pi-galley's measure against both terminal edges", (t) => {
     );
   }
   const incomingLines = incoming.render(200).map(stripTerminalSequences);
-  assert.ok(incomingLines.every((line) => visibleWidth(line) <= 40));
-  assert.match(incomingLines[incomingLines.length - 1], /^▝▀+▘$/);
+  assert.ok(incomingLines.every((line) => visibleWidth(line.slice(1)) <= 40));
+  assert.match(incomingLines[incomingLines.length - 1], /^ ▝▀+▘$/);
   const outgoingLines = outgoing.render(200).map(stripTerminalSequences);
   assert.ok(outgoingLines.every((line) => visibleWidth(line) === 200));
   assert.ok(outgoingLines.every((line) => visibleWidth(line.trim()) <= 40));
-  assert.match(outgoingLines[outgoingLines.length - 1], /▝▀+▘$/);
+  assert.match(outgoingLines[outgoingLines.length - 1], /▝▀+▘ $/);
 
   registry[measureKey] = () => 0;
   const offLines = outgoing.render(200).map(stripTerminalSequences);
@@ -2630,9 +2632,11 @@ test("wraps bubbles at 72% of the width when pi-galley is not installed", () => 
   });
 
   const incomingLines = incoming.render(200).map(stripTerminalSequences);
-  const bubbleWidth = visibleWidth(incomingLines[incomingLines.length - 1]);
+  const bubbleWidth = visibleWidth(
+    incomingLines[incomingLines.length - 1].trim(),
+  );
   assert.ok(bubbleWidth > 120 && bubbleWidth <= 144);
-  assert.match(incomingLines[incomingLines.length - 1], /^▝▀+▘$/);
+  assert.match(incomingLines[incomingLines.length - 1], /^ ▝▀+▘$/);
   const outgoingLines = outgoing.render(200).map(stripTerminalSequences);
   assert.ok(outgoingLines.every((line) => visibleWidth(line) === 200));
   assert.equal(
@@ -3444,12 +3448,12 @@ test("a bubble links only the named part of its label and still strips escapes",
   });
   const lines = bubble.render(80);
   assert.equal(
-    lines[0].trimStart(),
+    lines[0].trim(),
     `📞 ${osc8("Alice", CMUX_LINK)} (alice-id, pid 7)`,
   );
   assert.equal(visibleWidth(lines[0]), 80);
   assert.equal(
-    stripTerminalSequences(lines[0]).trimStart(),
+    stripTerminalSequences(lines[0]).trim(),
     "📞 Alice (alice-id, pid 7)",
   );
 
@@ -3467,11 +3471,14 @@ test("a bubble links only the named part of its label and still strips escapes",
       getBgAnsi: () => `${ESC}[49m`,
     },
   }).render(12);
-  assert.deepEqual(wrapped.slice(0, 3), [
-    `📞 ${osc8("Alice", CMUX_LINK)}`,
-    osc8("Wonderland", CMUX_LINK),
-    osc8("Longname", CMUX_LINK),
-  ]);
+  assert.deepEqual(
+    wrapped.slice(0, 3).map((line) => line.trimStart()),
+    [
+      `📞 ${osc8("Alice", CMUX_LINK)}`,
+      osc8("Wonderland", CMUX_LINK),
+      osc8("Longname", CMUX_LINK),
+    ],
+  );
 
   const absent = new ChatBubble({
     direction: "outgoing",
@@ -3479,7 +3486,7 @@ test("a bubble links only the named part of its label and still strips escapes",
     labelLink: { text: "Alice", url: CMUX_LINK, start: 3 },
     body: "Hello",
   }).render(80);
-  assert.equal(absent[0].trimStart(), "📞 Bob");
+  assert.equal(absent[0].trim(), "📞 Bob");
 });
 
 test("a bubble links the name, not a marker the name repeats", async (t) => {
@@ -3495,7 +3502,7 @@ test("a bubble links the name, not a marker the name repeats", async (t) => {
       labelLink: { text, url: CMUX_LINK, start: 3 },
       body: "Hello",
     }).render(80);
-    assert.equal(lines[0].trimStart(), linked, label);
+    assert.equal(lines[0].trim(), linked, label);
   }
 
   for (const [variable, value] of [
@@ -3538,8 +3545,10 @@ test("a bubble links the name, not a marker the name repeats", async (t) => {
     const outgoing = phone.renderToolResult(sent, send, expanded).render(100);
     assert.ok(direct);
     assert.ok(broadcast);
-    assert.ok(direct[0].startsWith(`📞 ${osc8("📞", CMUX_LINK)}`));
-    assert.ok(broadcast[0].startsWith(`📣 ${osc8("📣", CMUX_LINK)}`));
+    assert.ok(direct[0].trimStart().startsWith(`📞 ${osc8("📞", CMUX_LINK)}`));
+    assert.ok(
+      broadcast[0].trimStart().startsWith(`📣 ${osc8("📣", CMUX_LINK)}`),
+    );
     assert.ok(
       outgoing[0].trimStart().startsWith(`📞 ${osc8("📣", CMUX_LINK)}`),
     );
@@ -3580,7 +3589,9 @@ test("bubbles link the other session's name when the terminal supports hyperlink
     const incoming = bob.renderIncoming(delivered, expanded)?.render(100);
     const outgoing = alice.renderToolResult(result, args, expanded).render(100);
     assert.ok(incoming);
-    assert.ok(incoming[0].startsWith(`📞 ${osc8("Alice", CMUX_LINK)}`));
+    assert.ok(
+      incoming[0].trimStart().startsWith(`📞 ${osc8("Alice", CMUX_LINK)}`),
+    );
     assert.ok(
       outgoing[0].trimStart().startsWith(`📞 ${osc8("Bob", CMUX_LINK)}`),
     );

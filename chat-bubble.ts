@@ -75,11 +75,6 @@ function bubbleColors(options: ChatBubbleOptions) {
   };
 }
 
-function align(line: string, width: number, direction: ChatDirection): string {
-  if (direction === "incoming") return line;
-  return `${" ".repeat(Math.max(0, width - visibleWidth(line)))}${line}`;
-}
-
 /**
  * Part of a label to render as an OSC 8 hyperlink. The URL is written to the
  * terminal as given, so it must already be free of control characters.
@@ -143,7 +138,14 @@ export class ChatBubble implements Component {
   }
 
   render(width: number): string[] {
-    const safeWidth = Math.max(1, width);
+    // Keep colored cells out of terminal margins, unless there's no room.
+    const gutter = width >= 3 ? " " : "";
+    const safeWidth = Math.max(1, width - 2 * gutter.length);
+    const align = (line: string): string => {
+      if (this.options.direction === "incoming") return `${gutter}${line}`;
+      const padding = " ".repeat(Math.max(0, safeWidth - visibleWidth(line)));
+      return `${gutter}${padding}${line}${gutter}`;
+    };
     const { foreground, background, fill } = bubbleColors(this.options);
     const paint = (line: string): string =>
       `${foreground}${background}${line}${RESET}`;
@@ -156,12 +158,12 @@ export class ChatBubble implements Component {
         .map((line) =>
           stripTerminalSequences(truncateToWidth(line, safeWidth, "")),
         )
-        .map((line) => align(paint(line), safeWidth, this.options.direction));
+        .map((line) => align(paint(line)));
     }
     const measure = galleyMeasure();
     const bubbleWidth = Math.max(
       4,
-      Math.min(safeWidth, Math.floor(safeWidth * 0.72), measure),
+      Math.min(safeWidth, Math.floor(width * 0.72), measure),
     );
     const contentWidth = Math.max(1, bubbleWidth - 4);
     const body = stripTerminalSequences(this.options.body);
@@ -188,9 +190,7 @@ export class ChatBubble implements Component {
       );
     });
 
-    return [...labelLines, top, ...middle, bottom].map((line) =>
-      align(line, safeWidth, this.options.direction),
-    );
+    return [...labelLines, top, ...middle, bottom].map(align);
   }
 
   invalidate(): void {}
