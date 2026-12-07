@@ -2564,7 +2564,15 @@ test("renders incoming bubbles with theme colors and preserves outgoing colors",
     },
   });
   assert.ok(wideGlyph.render(1).every((line) => visibleWidth(line) <= 1));
-  assert.equal(stripTerminalSequences(wideGlyph.render(4)[0]), " 👋");
+  const outgoingGlyph = new ChatBubble({
+    direction: "outgoing",
+    label: "wide glyph",
+    body: "👋",
+  });
+  assert.deepEqual(wideGlyph.render(3).map(stripTerminalSequences), [" 👋"]);
+  assert.deepEqual(outgoingGlyph.render(3).map(stripTerminalSequences), [
+    "👋 ",
+  ]);
 });
 
 test("caps bubbles at pi-galley's measure inside the terminal margins", (t) => {

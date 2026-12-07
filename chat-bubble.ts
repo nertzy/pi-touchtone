@@ -140,11 +140,11 @@ export class ChatBubble implements Component {
   render(width: number): string[] {
     // Keep colored cells out of terminal margins, unless there's no room.
     const gutter = width >= 3 ? " " : "";
-    const safeWidth = Math.max(1, width - 2 * gutter.length);
+    const safeWidth = Math.max(1, width - gutter.length);
     const align = (line: string): string => {
       if (this.options.direction === "incoming") return `${gutter}${line}`;
       const padding = " ".repeat(Math.max(0, safeWidth - visibleWidth(line)));
-      return `${gutter}${padding}${line}${gutter}`;
+      return `${padding}${line}${gutter}`;
     };
     const { foreground, background, fill } = bubbleColors(this.options);
     const paint = (line: string): string =>
