@@ -4,6 +4,15 @@ Notable changes to `pi-touchtone` are documented here.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-10
+
+### Fixed
+
+- Fixed chat bubble colors bleeding into terminal margins in Rex. Incoming
+  bubbles now leave a blank column on the left and outgoing bubbles on the
+  right, with their labels aligned. Narrow terminals omit the gap when there
+  isn't room.
+
 ## [0.6.0] - 2026-11-23
 
 ### Added
