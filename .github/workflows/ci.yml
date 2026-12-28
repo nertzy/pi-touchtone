@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -19,14 +23,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Install actionlint
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/actionlint"
-          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/914e7df21a07ef503a81201c76d2b11c789d3fca/scripts/download-actionlint.bash) \
-            1.7.12 "$RUNNER_TEMP/actionlint"
-          echo "$RUNNER_TEMP/actionlint" >> "$GITHUB_PATH"
-      - run: npm run lint
+      - run: npm run lint:biome && npm run lint:markdown
+      - uses: jdx/arbitre@5af0583c9b2d2fa84da88c0fa459e941abdee12b # v3.2.0
+        with:
+          strict-exit: true
 
   test:
     runs-on: ubuntu-latest
